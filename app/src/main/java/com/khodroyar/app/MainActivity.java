@@ -13,13 +13,15 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         WebView webView = new WebView(this);
-        WebSettings settings = webView.getSettings();
 
+        WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(true);
 
         webView.setWebViewClient(new WebViewClient());
-        webView.loadUrl("https://tarkhaniprojects.github.io/khodroyar-android/");
+
+        webView.loadUrl("file:///android_asset/index.html");
 
         setContentView(webView);
     }
