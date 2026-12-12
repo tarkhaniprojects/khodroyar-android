@@ -24,6 +24,24 @@
 .arta-footer .social-link.telegram:hover{color:#229ed9;border-color:#229ed955}
 .arta-footer .social-link.instagram:hover{color:#c13584;border-color:#c1358455}
 
+
+/* Persian Jalali date picker */
+.jalali-date-wrap{position:relative}
+.jalali-date-wrap input[data-jalali-display]{cursor:pointer;background:#fff;padding-left:38px}
+.jalali-date-wrap:after{content:"📅";position:absolute;left:12px;top:9px;pointer-events:none}
+.jalali-picker{display:none;position:absolute;top:calc(100% + 7px);right:0;width:min(310px,calc(100vw - 54px));background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 16px 40px #17243a24;z-index:30}
+.jalali-picker.open{display:block}
+.jalali-picker-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.jalali-picker-title{font-weight:700;font-size:13px}
+.jalali-picker-nav{width:30px;height:30px;border-radius:8px;background:#f1f4fa;color:#47536a;font-size:18px}
+.jalali-picker-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.jalali-picker-grid span{font-size:10px;color:#8993a5;padding:6px 0}
+.jalali-picker-grid button{height:32px;border-radius:8px;background:#fff;color:var(--ink);font-size:11px}
+.jalali-picker-grid button:hover{background:#edf1ff;color:var(--blue)}
+.jalali-picker-grid button.selected{background:var(--blue);color:#fff}
+.jalali-picker-grid button.today{box-shadow:inset 0 0 0 1px var(--blue);color:var(--blue)}
+.jalali-picker-grid button.selected.today{color:#fff}
+
 @media(max-width:1100px){.app{grid-template-columns:220px 1fr}.stats{grid-template-columns:repeat(2,1fr)}.content-grid{grid-template-columns:1fr}.sidebar{padding-inline:13px}}
 @media(max-width:720px){.app{display:block}.sidebar{position:fixed;z-index:8;right:-270px;width:250px;transition:.25s;box-shadow:-15px 0 40px #0002}.sidebar.open{right:0}.mobile-menu{display:block}.main{padding:18px 14px 30px}.topbar{align-items:flex-start}.topbar h1{font-size:20px}.date-chip,.profile{display:none}.hero{padding:20px}.hero h2{font-size:18px}.hero-art{font-size:47px;margin:0}.stats{gap:9px}.stat{padding:13px;gap:9px}.stat-icon{width:36px;height:36px;font-size:17px}.stat strong{font-size:17px}.panel{padding:14px}.vehicle-card{align-items:flex-start;flex-wrap:wrap}.car-icon{width:65px;height:60px;font-size:34px}.vehicle-info{min-width:calc(100% - 85px)}.vehicle-card>.btn{width:100%}.reminder-grid,.settings-grid{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.toolbar .btn{flex:1}.top-actions{gap:6px}}
 @media(max-width:390px){.stats{grid-template-columns:1fr 1fr}.stat small{font-size:10px}.stat strong{font-size:15px}.hero-art{display:none}}
@@ -117,9 +135,9 @@
 <script>
 const KEY='khodroyar_data_v1';
 const fa=n=>Number(n||0).toLocaleString('fa-IR');
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const dateFa=d=>d?new Date(d+'T00:00:00').toLocaleDateString('fa-IR'):'—';
+const dateFa=d=>d?formatJalaliDate(d):'—';
 const money=n=>fa(n)+' تومان';
 const seed={vehicles:[{id:'v1',brand:'سایپا',model:'پراید ۱۴۱',year:'۱۳۸۹',plate:'ایران ۶۸ | ۱۲۳ الف ۴۵',km:360000,color:'سفید',fuel:'بنزین',note:'خودروی شهری',selected:true}],services:[{id:'s1',vehicleId:'v1',title:'تعویض روغن موتور',date:today(),km:359000,cost:850000,category:'سرویس دوره‌ای',note:'روغن و فیلتر روغن'}],reminders:[{id:'r1',vehicleId:'v1',title:'تعویض روغن موتور',date:'',km:365000,done:false,note:'بر اساس کیلومتر'}]};
 let data=loadData(),modalType='',editingId=null;
@@ -130,13 +148,20 @@ function showPage(id){document.querySelectorAll('.section').forEach(x=>x.classLi
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
 document.getElementById('menuBtn').onclick=()=>document.getElementById('sidebar').classList.toggle('open');
 function vehicleName(id){const v=data.vehicles.find(x=>x.id===id);return v?v.brand+' '+v.model:'خودروی حذف‌شده'}
-function field(name,label,type='text',value='',opts='',required=false,full=false,placeholder=''){return `<div class="field ${full?'full':''}"><label>${label}</label>${type==='select'?`<select name="${name}" ${required?'required':''}>${opts}</select>`:type==='textarea'?`<textarea name="${name}" placeholder="${placeholder}">${esc(value)}</textarea>`:`<input name="${name}" type="${type}" value="${esc(value)}" placeholder="${placeholder}" ${required?'required':''}>`}</div>`}
+function field(name,label,type='text',value='',opts='',required=false,full=false,placeholder=''){
+ const wrap=`<div class="field ${full?'full':''}"><label>${label}</label>`;
+ if(type==='jalali-date'){
+  const iso=value||'';
+  return `${wrap}<div class="jalali-date-wrap"><input type="text" data-jalali-display readonly value="${iso?esc(formatJalaliDate(iso)):''}" placeholder="انتخاب تاریخ شمسی" ${required?'required':''}><input type="hidden" name="${name}" value="${esc(iso)}"><div class="jalali-picker" aria-label="تقویم شمسی"></div></div></div>`;
+ }
+ return `${wrap}${type==='select'?`<select name="${name}" ${required?'required':''}>${opts}</select>`:type==='textarea'?`<textarea name="${name}" placeholder="${placeholder}">${esc(value)}</textarea>`:`<input name="${name}" type="${type}" value="${esc(value)}" placeholder="${placeholder}" ${required?'required':''}>`}</div>`;
+}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function openModal(type,id=null){modalType=type;editingId=id;const edit=id?(type==='vehicle'?data.vehicles:type==='service'?data.services:data.reminders).find(x=>x.id===id):null;let fields='',title='';
 const vehicleOpts=data.vehicles.map(v=>`<option value="${v.id}" ${edit?.vehicleId===v.id?'selected':''}>${esc(vehicleName(v.id))}</option>`).join('');
 if(type==='vehicle'){title=edit?'ویرایش خودرو':'افزودن خودرو';fields=field('brand','برند خودرو','text',edit?.brand||'', '',true)+field('model','مدل خودرو','text',edit?.model||'', '',true)+field('year','سال ساخت','text',edit?.year||'')+field('km','کارکرد فعلی (کیلومتر)','number',edit?.km??'')+field('plate','شماره پلاک','text',edit?.plate||'')+field('color','رنگ خودرو','text',edit?.color||'')+field('fuel','نوع سوخت','select',edit?.fuel||'بنزین',`<option>بنزین</option><option>گازوئیل</option><option>دوگانه‌سوز</option><option>برقی</option><option>هیبریدی</option>`)+field('note','توضیحات','textarea',edit?.note||'','',false,true)}
-if(type==='service'){title=edit?'ویرایش سابقه':'ثبت سرویس یا تعمیر';fields=field('title','عنوان سرویس / تعمیر','text',edit?.title||'','',true)+field('vehicleId','خودرو','select','',vehicleOpts,true)+field('date','تاریخ انجام','date',edit?.date||today(),' ',true)+field('km','کیلومتر خودرو','number',edit?.km??'')+field('cost','هزینه (تومان)','number',edit?.cost??0)+field('category','دسته‌بندی','select',edit?.category||'',`<option>سرویس دوره‌ای</option><option>تعمیرات</option><option>قطعات و لوازم</option><option>بدنه و رنگ</option><option>بیمه و مدارک</option><option>سایر</option>`)+field('note','توضیحات','textarea',edit?.note||'','',false,true)}
-if(type==='reminder'){title=edit?'ویرایش یادآور':'افزودن یادآور';fields=field('title','عنوان یادآور','text',edit?.title||'','',true)+field('vehicleId','خودرو','select','',vehicleOpts,true)+field('date','موعد یادآوری (اختیاری)','date',edit?.date||'')+field('km','کیلومتر یادآوری','number',edit?.km??'')+field('note','توضیحات','textarea',edit?.note||'','',false,true)}
+if(type==='service'){title=edit?'ویرایش سابقه':'ثبت سرویس یا تعمیر';fields=field('title','عنوان سرویس / تعمیر','text',edit?.title||'','',true)+field('vehicleId','خودرو','select','',vehicleOpts,true)+field('date','تاریخ انجام','jalali-date',edit?.date||today(),' ',true)+field('km','کیلومتر خودرو','number',edit?.km??'')+field('cost','هزینه (تومان)','number',edit?.cost??0)+field('category','دسته‌بندی','select',edit?.category||'',`<option>سرویس دوره‌ای</option><option>تعمیرات</option><option>قطعات و لوازم</option><option>بدنه و رنگ</option><option>بیمه و مدارک</option><option>سایر</option>`)+field('note','توضیحات','textarea',edit?.note||'','',false,true)}
+if(type==='reminder'){title=edit?'ویرایش یادآور':'افزودن یادآور';fields=field('title','عنوان یادآور','text',edit?.title||'','',true)+field('vehicleId','خودرو','select','',vehicleOpts,true)+field('date','موعد یادآوری (اختیاری)','jalali-date',edit?.date||'')+field('km','کیلومتر یادآوری','number',edit?.km??'')+field('note','توضیحات','textarea',edit?.note||'','',false,true)}
 document.getElementById('modalTitle').textContent=title;document.getElementById('modalFields').innerHTML=fields;document.getElementById('modalBackdrop').classList.add('show')}
 function openVehicleModal(id){openModal('vehicle',id)}function openServiceModal(id){if(!data.vehicles.length)return toast('ابتدا یک خودرو ثبت کنید.');openModal('service',id)}function openReminderModal(id){if(!data.vehicles.length)return toast('ابتدا یک خودرو ثبت کنید.');openModal('reminder',id)}function closeModal(){document.getElementById('modalBackdrop').classList.remove('show')}
 function submitModal(e){e.preventDefault();const o=Object.fromEntries(new FormData(e.target).entries());if(['km','cost'].some(k=>o[k]!==undefined))for(const k of ['km','cost'])if(o[k]!==undefined)o[k]=Number(o[k])||0;
@@ -148,20 +173,107 @@ function removeItem(type,id){if(!confirm('از حذف این مورد مطمئن
 function selectVehicle(id){data.vehicles.forEach(v=>v.selected=v.id===id);save();toast('خودروی منتخب تغییر کرد.')}
 function renderVehicles(){const q=(document.getElementById('vehicleSearch')?.value||'').toLowerCase();const rows=data.vehicles.filter(v=>(v.brand+' '+v.model+' '+v.plate).toLowerCase().includes(q));document.getElementById('vehicleRows').innerHTML=rows.length?rows.map(v=>`<tr><td class="td-main">🚘 ${esc(v.brand)} ${esc(v.model)} ${v.selected?'<span class="status">منتخب</span>':''}</td><td>${esc(v.model)}</td><td>${esc(v.year||'—')}</td><td>${fa(v.km)}</td><td>${esc(v.plate||'—')}</td><td><button class="btn btn-light btn-sm" onclick="selectVehicle('${v.id}')">انتخاب</button> <button class="btn btn-outline btn-sm" onclick="openVehicleModal('${v.id}')">ویرایش</button> <button class="btn btn-danger btn-sm" onclick="removeItem('vehicle','${v.id}')">حذف</button></td></tr>`).join(''):'<tr><td colspan="6" class="empty">خودرویی پیدا نشد.</td></tr>'}
 function renderServices(){const q=(document.getElementById('serviceSearch')?.value||'').toLowerCase(),f=document.getElementById('serviceFilter');if(f){const val=f.value;f.innerHTML='<option value="">همه خودروها</option>'+data.vehicles.map(v=>`<option value="${v.id}" ${v.id===val?'selected':''}>${esc(vehicleName(v.id))}</option>`).join('')}const filter=f?.value||'';const rows=data.services.filter(s=>(!filter||s.vehicleId===filter)&&(s.title+' '+vehicleName(s.vehicleId)+' '+s.category).toLowerCase().includes(q));document.getElementById('serviceRows').innerHTML=rows.length?rows.map(s=>`<tr><td class="td-main">${esc(s.title)}<div class="muted">${esc(s.category||'')}</div></td><td>${esc(vehicleName(s.vehicleId))}</td><td>${dateFa(s.date)}</td><td>${fa(s.km)}</td><td>${money(s.cost)}</td><td><button class="btn btn-outline btn-sm" onclick="openServiceModal('${s.id}')">ویرایش</button> <button class="btn btn-danger btn-sm" onclick="removeItem('service','${s.id}')">حذف</button></td></tr>`).join(''):'<tr><td colspan="6" class="empty">هنوز سابقه‌ای ثبت نشده است.</td></tr>'}
-function reminderState(r){if(r.done)return ['انجام‌شده','status'];if(r.date&&new Date(r.date+'T23:59:59')<new Date())return ['سررسید گذشته','status bad'];const v=data.vehicles.find(x=>x.id===r.vehicleId);if(r.km&&v&&Number(v.km)>=Number(r.km))return ['زمان سرویس رسیده','status warn'];return ['در انتظار','status']}
+function reminderState(r){if(r.done)return ['انجام‌شده','status'];if(r.date&&r.date<today())return ['سررسید گذشته','status bad'];const v=data.vehicles.find(x=>x.id===r.vehicleId);if(r.km&&v&&Number(v.km)>=Number(r.km))return ['زمان سرویس رسیده','status warn'];return ['در انتظار','status']}
 function renderReminders(){const el=document.getElementById('reminderCards');el.innerHTML=data.reminders.length?data.reminders.map(r=>{const [state,cls]=reminderState(r);return `<div class="reminder-card"><div class="r-icon">⏰</div><div style="flex:1"><h4>${esc(r.title)}</h4><p>${esc(vehicleName(r.vehicleId))}<br>${r.date?'تاریخ: '+dateFa(r.date):''} ${r.km?' | کیلومتر: '+fa(r.km):''}<br>${esc(r.note||'')}</p><div style="margin-top:8px"><span class="${cls}">${state}</span></div><div style="display:flex;gap:6px;margin-top:10px"><button class="btn btn-light btn-sm" onclick="toggleReminder('${r.id}')">${r.done?'بازگشایی':'انجام شد'}</button><button class="btn btn-outline btn-sm" onclick="openReminderModal('${r.id}')">ویرایش</button><button class="btn btn-danger btn-sm" onclick="removeItem('reminder','${r.id}')">حذف</button></div></div></div>`}).join(''):'<div class="empty" style="grid-column:1/-1"><span>⏰</span>هنوز یادآوری ثبت نشده است.</div>'}
 function toggleReminder(id){const r=data.reminders.find(x=>x.id===id);r.done=!r.done;save()}
-function chartHtml(){const now=new Date(),months=[];for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');const sum=data.services.filter(s=>(s.date||'').slice(0,7)===key).reduce((a,s)=>a+Number(s.cost||0),0);months.push({label:d.toLocaleDateString('fa-IR',{month:'short'}),sum})}const max=Math.max(1,...months.map(x=>x.sum));return months.map(m=>`<div class="bar-col"><em>${m.sum?fa(Math.round(m.sum/1000))+'هزار':'—'}</em><div class="bar" style="height:${Math.max(3,m.sum/max*100)}%"></div><small>${m.label}</small></div>`).join('')}
+function chartHtml(){
+ const nowParts=jalaliParts(new Date()),months=[];
+ let jy=nowParts.year,jm=nowParts.month;
+ for(let i=5;i>=0;i--){
+  let y=jy,m=jm-i;
+  while(m<=0){m+=12;y--}
+  while(m>12){m-=12;y++}
+  const sum=data.services.filter(s=>{if(!s.date)return false;const sp=jalaliParts(isoToUtcDate(s.date));return sp.year===y&&sp.month===m}).reduce((a,s)=>a+Number(s.cost||0),0);
+  months.push({label:JALALI_MONTHS[m-1],sum});
+ }
+ const max=Math.max(1,...months.map(x=>x.sum));
+ return months.map(m=>`<div class="bar-col"><em>${m.sum?fa(Math.round(m.sum/1000))+'هزار':'—'}</em><div class="bar" style="height:${Math.max(3,m.sum/max*100)}%"></div><small>${m.label}</small></div>`).join('');
+}
 function renderDashboard(){const total=data.services.reduce((a,s)=>a+Number(s.cost||0),0);document.getElementById('statVehicles').textContent=fa(data.vehicles.length);document.getElementById('statServices').textContent=fa(data.services.length);document.getElementById('statReminders').textContent=fa(data.reminders.filter(r=>!r.done).length);document.getElementById('statExpenses').textContent=fa(total);const v=data.vehicles.find(x=>x.selected)||data.vehicles[0];document.getElementById('featuredVehicle').innerHTML=v?`<div class="vehicle-card"><div class="car-icon">🚗</div><div class="vehicle-info"><h4>${esc(v.brand)} ${esc(v.model)}</h4><p>${esc(v.year||'سال ساخت نامشخص')} · ${esc(v.color||'رنگ ثبت نشده')} · ${esc(v.fuel||'')}</p><div class="vehicle-meta"><span>🛣 ${fa(v.km)} کیلومتر</span><span>🔖 ${esc(v.plate||'بدون پلاک')}</span></div></div><button class="btn btn-outline btn-sm" onclick="openVehicleModal('${v.id}')">ویرایش</button></div><div class="progress-wrap"><div class="progress-label"><span>کارکرد ثبت‌شده</span><span>${fa(v.km)} کیلومتر</span></div><div class="progress"><i style="width:${Math.min(100,(v.km||0)/500000*100)}%"></i></div></div>`:'<div class="empty">هنوز خودرویی ثبت نشده است. <button class="btn btn-primary btn-sm" onclick="openVehicleModal()">افزودن خودرو</button></div>';
 const rem=data.reminders.filter(r=>!r.done).slice(0,4);document.getElementById('dashboardReminders').innerHTML=rem.length?rem.map(r=>{const [st]=reminderState(r);return `<div class="alert-item"><i class="alert-dot" style="background:${st==='سررسید گذشته'?'var(--red)':st==='زمان سرویس رسیده'?'var(--orange)':'var(--blue)'}"></i><div><b>${esc(r.title)}</b><small>${esc(vehicleName(r.vehicleId))}</small></div><span class="due">${r.date?dateFa(r.date):r.km?fa(r.km)+' km':st}</span></div>`}).join(''):'<div class="empty">یادآور فعالی وجود ندارد.</div>';
 const recent=[...data.services].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,4);document.getElementById('recentActivity').innerHTML=recent.length?recent.map(s=>`<div class="activity-item"><div class="activity-icon">🔧</div><div><b>${esc(s.title)}</b><small>${dateFa(s.date)} · ${esc(vehicleName(s.vehicleId))}</small></div><span class="amount">${fa(s.cost)} تومان</span></div>`).join(''):'<div class="empty">هنوز فعالیتی ثبت نشده است.</div>';
 document.getElementById('expenseChart').innerHTML=chartHtml()}
 function renderExpenses(){const total=data.services.reduce((a,s)=>a+Number(s.cost||0),0);document.getElementById('expenseTotal').textContent=fa(total);document.getElementById('expenseCount').textContent=fa(data.services.filter(s=>s.cost>0).length);document.getElementById('expenseChartFull').innerHTML=chartHtml();document.getElementById('expenseRows').innerHTML=data.services.filter(s=>s.cost>0).length?data.services.filter(s=>s.cost>0).map(s=>`<tr><td class="td-main">${esc(s.title)}</td><td>${esc(vehicleName(s.vehicleId))}</td><td>${dateFa(s.date)}</td><td>${money(s.cost)}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">هزینه‌ای ثبت نشده است.</td></tr>'}
+
+// Jalali calendar helpers. Dates remain stored as Gregorian ISO strings for compatibility.
+const JALALI_MONTHS=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+const JALALI_WEEKDAYS=['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'];
+const jalaliFormatter=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric',timeZone:'UTC'});
+function jalaliParts(date){
+ const parts=jalaliFormatter.formatToParts(date),get=t=>Number(parts.find(p=>p.type===t)?.value);
+ return {year:get('year'),month:get('month'),day:get('day')};
+}
+function isoToUtcDate(iso){
+ const [y,m,d]=String(iso).split('-').map(Number);
+ return new Date(Date.UTC(y,m-1,d));
+}
+function jalaliToGregorian(jy,jm,jd){
+ if(jm<1||jm>12||jd<1||jd>31)return '';
+ const start=new Date(Date.UTC(jy+621,2,18));
+ for(let i=0;i<370;i++){
+  const candidate=new Date(start.getTime()+i*86400000),p=jalaliParts(candidate);
+  if(p.year===jy&&p.month===jm&&p.day===jd)return candidate.toISOString().slice(0,10);
+ }
+ return '';
+}
+function formatJalaliDate(iso){
+ const p=jalaliParts(isoToUtcDate(iso));
+ return `${fa(p.year)}/${fa(String(p.month).padStart(2,'0'))}/${fa(String(p.day).padStart(2,'0'))}`;
+}
+function renderJalaliPicker(root,year,month){
+ const picker=root.querySelector('.jalali-picker');
+ const first=jalaliToGregorian(year,month,1);
+ if(!first)return;
+ const firstDate=isoToUtcDate(first),offset=(firstDate.getUTCDay()+1)%7;
+ const todayParts=jalaliParts(isoToUtcDate(today()));
+ const selected=root.querySelector('input[type="hidden"]').value;
+ let cells='';
+ for(let i=0;i<offset;i++)cells+='<i></i>';
+ for(let day=1;day<=31;day++){
+  const iso=jalaliToGregorian(year,month,day);
+  if(!iso)break;
+  const isSelected=iso===selected,isToday=todayParts.year===year&&todayParts.month===month&&todayParts.day===day;
+  cells+=`<button type="button" class="${isSelected?'selected ':''}${isToday?'today':''}" data-jalali-action="select" data-date="${iso}">${fa(day)}</button>`;
+ }
+ picker.innerHTML=`<div class="jalali-picker-head"><button type="button" class="jalali-picker-nav" data-jalali-action="prev" aria-label="ماه قبل">‹</button><strong class="jalali-picker-title">${JALALI_MONTHS[month-1]} ${fa(year)}</strong><button type="button" class="jalali-picker-nav" data-jalali-action="next" aria-label="ماه بعد">›</button></div><div class="jalali-picker-grid">${JALALI_WEEKDAYS.map(x=>`<span>${x}</span>`).join('')}${cells}</div>`;
+ picker.dataset.year=year;picker.dataset.month=month;
+}
+function closeJalaliPickers(except=null){
+ document.querySelectorAll('.jalali-picker.open').forEach(p=>{if(!except||p!==except)p.classList.remove('open')});
+}
+document.addEventListener('click',e=>{
+ const display=e.target.closest('[data-jalali-display]');
+ if(display){
+  const root=display.closest('.jalali-date-wrap'),picker=root.querySelector('.jalali-picker');
+  if(picker.classList.contains('open')){picker.classList.remove('open');return}
+  closeJalaliPickers(picker);
+  const hidden=root.querySelector('input[type="hidden"]'),base=hidden.value?jalaliParts(isoToUtcDate(hidden.value)):jalaliParts(isoToUtcDate(today()));
+  renderJalaliPicker(root,base.year,base.month);picker.classList.add('open');return;
+ }
+ const action=e.target.closest('[data-jalali-action]');
+ if(action){
+  const root=action.closest('.jalali-date-wrap'),picker=root.querySelector('.jalali-picker');
+  let year=Number(picker.dataset.year),month=Number(picker.dataset.month);
+  if(action.dataset.jalaliAction==='prev'||action.dataset.jalaliAction==='next'){
+   month+=action.dataset.jalaliAction==='prev'?-1:1;
+   if(month<1){month=12;year--}if(month>12){month=1;year++}
+   renderJalaliPicker(root,year,month);return;
+  }
+  if(action.dataset.jalaliAction==='select'){
+   root.querySelector('input[type="hidden"]').value=action.dataset.date;
+   root.querySelector('[data-jalali-display]').value=formatJalaliDate(action.dataset.date);
+   picker.classList.remove('open');
+  }
+  return;
+ }
+ if(!e.target.closest('.jalali-date-wrap'))closeJalaliPickers();
+});
+
 function renderAll(){renderDashboard();renderVehicles();renderServices();renderReminders();renderExpenses()}
 function exportData(){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='khodroyar-backup-'+today()+'.json';a.click();URL.revokeObjectURL(a.href);toast('نسخه پشتیبان آماده شد.')}
 function importData(e){const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const x=JSON.parse(reader.result);if(!Array.isArray(x.vehicles)||!Array.isArray(x.services)||!Array.isArray(x.reminders))throw Error();if(!confirm('اطلاعات فعلی با اطلاعات فایل جایگزین شود؟'))return;data=x;save();toast('اطلاعات بازیابی شد.')}catch(err){alert('فایل انتخاب‌شده معتبر نیست.')}e.target.value=''};reader.readAsText(file)}
 function clearData(){if(!confirm('تمام اطلاعات خودرویار از این مرورگر حذف شود؟ این کار قابل بازگشت نیست.'))return;data={vehicles:[],services:[],reminders:[]};save();toast('اطلاعات پاک شد.')}
-const now=new Date();document.getElementById('todayText').textContent='امروز '+now.toLocaleDateString('fa-IR',{weekday:'long',day:'numeric',month:'long'});document.getElementById('dateChip').textContent='📅 '+now.toLocaleDateString('fa-IR');
+const now=new Date(),todayParts=jalaliParts(isoToUtcDate(today()));document.getElementById('todayText').textContent='امروز '+new Intl.DateTimeFormat('fa-IR-u-ca-persian',{weekday:'long'}).format(now)+' '+fa(todayParts.day)+' '+JALALI_MONTHS[todayParts.month-1]+' '+fa(todayParts.year);document.getElementById('dateChip').textContent='📅 '+formatJalaliDate(today());
 renderAll();
 </script>
 </body>
